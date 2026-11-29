@@ -129,7 +129,7 @@ async function removeUserInfo (user: AccountUuid, control: TriggerControl): Prom
 
   // recheck that user is still offline
   const status = (await control.findAll(control.ctx, core.class.UserStatus, { user }))[0]
-  if (status !== undefined && status.online) return []
+  if (status !== undefined && (status.online || status.connected === true)) return []
 
   const infos = await control.findAll(control.ctx, love.class.ParticipantInfo, { person: person._id })
   const res: Tx[] = []
@@ -169,7 +169,10 @@ export async function OnUserStatus (txes: Tx[], control: TriggerControl): Promis
     if (actualTx._class === core.class.TxCreateDoc) {
       const createTx = actualTx as TxCreateDoc<UserStatus>
       const status = TxProcessor.createDoc2Doc(createTx)
-      result.push(...(await createUserInfo(status.user, control)))
+      // A status created already offline must not leave a stale presence nobody will ever remove
+      if (status.online || status.connected === true) {
+        result.push(...(await createUserInfo(status.user, control)))
+      }
     } else if (actualTx._class === core.class.TxUpdateDoc) {
       const updateTx = actualTx as TxUpdateDoc<UserStatus>
       const val = updateTx.operations.online
