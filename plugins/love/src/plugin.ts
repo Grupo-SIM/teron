@@ -66,7 +66,6 @@ const love = plugin(loveId, {
     Finished: '' as IntlString,
     StartWithRecording: '' as IntlString,
     Kick: '' as IntlString,
-    Anonymous: '' as IntlString,
     Kicked: '' as IntlString,
     MuteParticipant: '' as IntlString,
     EndMeeting: '' as IntlString,

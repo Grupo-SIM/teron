@@ -13,14 +13,10 @@
 // limitations under the License.
 -->
 <script lang="ts">
-  import { getPersonByPersonRefStore } from '@hcengineering/contact-resources'
+  import { Avatar, getPersonByPersonRefStore } from '@hcengineering/contact-resources'
   import { ParticipantInfo } from '@hcengineering/love'
   import { Scroller } from '@hcengineering/ui'
   import { formatName } from '@hcengineering/contact'
-  import love from '../plugin'
-  import { anonymousPersons } from '../stores'
-  import ParticipantAvatar from './ParticipantAvatar.svelte'
-  import { Label } from '@hcengineering/ui'
 
   export let items: (ParticipantInfo & { onclick?: (e: MouseEvent) => void })[]
 
@@ -37,14 +33,13 @@
       on:click={(e) => participant.onclick?.(e)}
     >
       <div class="min-w-6">
-        <ParticipantAvatar
-          personRef={participant.person}
+        <Avatar
           name={$personByRefStore.get(participant.person)?.name ?? participant.name}
           size={items.length < 10 ? 'small' : 'card'}
           person={$personByRefStore.get(participant.person)}
         />
       </div>
-      {#if $anonymousPersons.has(participant.person)}<Label label={love.string.Anonymous} />{:else}{formatName(participant.name)}{/if}
+      {formatName(participant.name)}
     </div>
   {/each}
 </Scroller>

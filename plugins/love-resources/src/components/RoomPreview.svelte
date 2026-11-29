@@ -22,9 +22,8 @@
   import { openDoc } from '@hcengineering/view-resources'
 
   import love from '../plugin'
-  import { anonymousPersons, myInfo, selectedRoomPlace, currentRoom, currentMeetingMinutes } from '../stores'
+  import { myInfo, selectedRoomPlace, currentRoom, currentMeetingMinutes } from '../stores'
   import { getRoomLabel } from '../utils'
-  import ParticipantAvatar from './ParticipantAvatar.svelte'
   import PersonActionPopup from './PersonActionPopup.svelte'
   import { IntlString } from '@hcengineering/platform'
   import { lkSessionConnected } from '../liveKitClient'
@@ -96,7 +95,6 @@
     e.stopPropagation()
     e.preventDefault()
     if (person !== undefined) {
-      if ($anonymousPersons.has(person._id)) return
       if ($myInfo === undefined || (person._id === me && $myInfo?.room === room._id)) return
       showPopup(PersonActionPopup, { room, person: person._id }, eventToHTMLElement(e))
     } else {
@@ -191,14 +189,7 @@
           }}
         >
           {#if personInfo}
-            <ParticipantAvatar
-              personRef={personInfo.person}
-              name={person?.name ?? personInfo.name}
-              {person}
-              size={'large'}
-              showStatus={false}
-              adaptiveName
-            />
+            <Avatar name={person?.name ?? personInfo.name} {person} size={'large'} showStatus={false} adaptiveName />
           {:else if hoveredRoomX === x && hoveredRoomY === y}
             <Avatar name={myName} person={$myEmployeeStore} size={'large'} showStatus={false} adaptiveName />
           {/if}
