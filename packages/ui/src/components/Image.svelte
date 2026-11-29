@@ -26,6 +26,8 @@
   const dispatch = createEventDispatcher()
 
   let retry: number = 0
+  // The resize/preview service can lag behind or fail for fresh uploads: fall back to the original file
+  let useSrcset = true
 
   function handleLoad (): void {
     retry = 0
@@ -38,10 +40,15 @@
 
   $: if (src !== undefined) {
     retry = 0
+    useSrcset = true
     handleLoadStart()
   }
 
   function handleError (event: any): void {
+    if (useSrcset && srcset !== undefined && srcset !== '' && src !== undefined) {
+      useSrcset = false
+      return
+    }
     if (retry > 3) {
       event.target.src = undefined
     } else if (retry > 0) {
@@ -55,7 +62,7 @@
 
 <img
   {src}
-  {srcset}
+  srcset={useSrcset ? srcset : undefined}
   alt={alt ?? ''}
   {width}
   {height}

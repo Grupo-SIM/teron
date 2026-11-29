@@ -108,8 +108,8 @@ export async function getPreviewMetadata (workspace: string, name: string): Prom
 
     try {
       const response = await withRetry(async () => {
-        return await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-      })
+        return await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) })
+      }, { maxRetries: 2 })
       if (response.ok) {
         const json = await response.json()
         return json as PreviewMetadata
