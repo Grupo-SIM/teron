@@ -53,7 +53,7 @@
     "UpdateSpaceDescription": "Concede aos usuários a capacidade de atualizar o espaço",
     "ArchiveSpaceDescription": "Concede aos usuários a capacidade de arquivar o espaço",
     "AutoJoin": "Auto adesão",
-    "AutoJoinDescr": "Adesão automática de novos funcionários a este espaço",
+    "AutoJoinDescr": "Adesão automática de novos colaboradores a este espaço",
     "AutoJoinGuests": "Adesão automática de convidados",
     "AutoJoinGuestsDescr": "Se ativado, convidados do espaço de trabalho são adicionados a este espaço na ativação",
     "RBAC": "Controle de acesso baseado em funções",
