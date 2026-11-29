@@ -19,6 +19,7 @@
     AnyComponent,
     AnySvelteComponent,
     Button,
+    CheckBox,
     ColorDefinition,
     Component,
     IconAdd,
@@ -93,6 +94,14 @@
 
   $: selectionIds = new Set($selection.map((it) => it._id))
   $: selected = items.filter((it) => selectionIds.has(it._id))
+  $: allSelected = itemsProj.length > 0 && itemsProj.every((it) => selectionIds.has(it._id))
+  $: someSelected = !allSelected && itemsProj.some((it) => selectionIds.has(it._id))
+
+  function toggleGroup (value: boolean): void {
+    const projIds = new Set(itemsProj.map((it) => it._id))
+    const rest = $selection.filter((it) => !projIds.has(it._id))
+    listProvider.selection.set(value ? [...rest, ...itemsProj] : rest)
+  }
   // $: if (itemsProj.length === 0 && !collapsed) collapsed = true
 </script>
 
@@ -131,6 +140,20 @@
         {/if}
       </div>
       <!-- {/if} -->
+      {#if itemsProj.length > 0}
+        <!-- svelte-ignore a11y-click-events-have-key-events -->
+        <!-- svelte-ignore a11y-no-static-element-interactions -->
+        <div class="flex-center mr-2" on:click|stopPropagation>
+          <CheckBox
+            checked={allSelected || someSelected}
+            symbol={someSelected ? 'minus' : 'check'}
+            size={'medium'}
+            on:value={(event) => {
+              toggleGroup(!allSelected && event.detail)
+            }}
+          />
+        </div>
+      {/if}
       {#if groupByKey === noCategory}
         <span class="fs-bold content-color overflow-label pointer-events-none">
           <Label label={view.string.NoGrouping} />

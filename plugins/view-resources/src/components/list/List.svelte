@@ -25,9 +25,10 @@
   } from '@hcengineering/core'
   import { IntlString } from '@hcengineering/platform'
   import { createQuery, getClient, reduceCalls } from '@hcengineering/presentation'
-  import { AnyComponent, AnySvelteComponent } from '@hcengineering/ui'
+  import { AnyComponent, AnySvelteComponent, CheckBox, tooltip } from '@hcengineering/ui'
   import { BuildModelKey, ViewOptionModel, ViewOptions, Viewlet } from '@hcengineering/view'
   import { createEventDispatcher } from 'svelte'
+  import view from '../../plugin'
   import { SelectionFocusProvider } from '../../selection'
   import { buildConfigLookup } from '../../utils'
   import { getResultOptions, getResultQuery } from '../../viewOptions'
@@ -191,11 +192,24 @@
     revert?: () => void
   } = {}
 
+  const globalSelection = listProvider.selection
+  $: globalSelectedIds = new Set($globalSelection.map((it) => it._id))
+  $: allDocsSelected = docs.length > 0 && docs.every((it) => globalSelectedIds.has(it._id))
+
+  function toggleAll (value: boolean): void {
+    listProvider.selection.set(value ? [...docs] : [])
+  }
+
   let listDiv: HTMLDivElement
   let listCategories: ListCategories
 </script>
 
 <div class="list-container" bind:this={listDiv}>
+  {#if !readonly && docs.length > 0}
+    <div class="flex-row-center pl-3 pb-1" use:tooltip={{ label: view.string.Select, direction: 'bottom' }}>
+      <CheckBox checked={allDocsSelected} size={'medium'} on:value={(event) => toggleAll(event.detail)} />
+    </div>
+  {/if}
   <ListCategories
     bind:this={listCategories}
     newObjectProps={() => (space != null ? { space } : {})}
