@@ -164,13 +164,18 @@
     if (teamspaceData.autoJoin !== teamspace?.autoJoin) {
       update.autoJoin = teamspaceData.autoJoin
     }
-    if (teamspaceData.members.length !== teamspace?.members.length) {
-      update.members = teamspaceData.members
-    } else {
-      for (const member of teamspaceData.members) {
-        if (teamspace.members.findIndex((p) => p === member) === -1) {
-          update.members = teamspaceData.members
-          break
+    // With guideline access enabled the server derives `members` from owners, readers, editors and
+    // sectors (GuidelineAccessChanged). Sending this dialog's snapshot would overwrite members the
+    // server computed after the dialog opened, so the added person would not stay in the space.
+    if (grants.guidelineAccess !== true) {
+      if (teamspaceData.members.length !== teamspace?.members.length) {
+        update.members = teamspaceData.members
+      } else {
+        for (const member of teamspaceData.members) {
+          if (teamspace.members.findIndex((p) => p === member) === -1) {
+            update.members = teamspaceData.members
+            break
+          }
         }
       }
     }
