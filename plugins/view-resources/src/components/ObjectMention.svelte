@@ -16,7 +16,7 @@
   import { Class, Doc, Ref } from '@hcengineering/core'
   import { getResource, translateCB } from '@hcengineering/platform'
   import { createQuery, getClient, IconWithEmoji } from '@hcengineering/presentation'
-  import { AnyComponent, Icon, LabelAndProps, themeStore, tooltip } from '@hcengineering/ui'
+  import { AnyComponent, Component, Icon, LabelAndProps, themeStore, tooltip } from '@hcengineering/ui'
   import view from '@hcengineering/view'
   import activity, { ActivityMessage } from '@hcengineering/activity'
 
@@ -86,6 +86,7 @@
   $: cl = parentDoc?._class ?? docClass
   $: clazz = cl ? hierarchy.findClass(cl) : undefined
   $: icon = getIcon(doc)
+  $: isContact = doc != null && hierarchy.isDerived(doc._class, contact.class.Contact)
 
   $: void updateDocTitle(doc)
   $: void updateDocTooltip(doc)
@@ -170,7 +171,12 @@
         ? { message: docId }
         : undefined}
     >
-      {#if icon}{#if icon === view.ids.IconWithEmoji}<IconWithEmoji
+      {#if isContact && doc}<span class="mentionAvatar"
+          ><Component
+            is={contact.component.Avatar}
+            props={{ person: doc, name: displayTitle, size: 'inline', variant: 'circle' }}
+          /></span
+        >{' '}{:else if icon}{#if icon === view.ids.IconWithEmoji}<IconWithEmoji
             icon={clazz?.color ?? 0}
             size={'smaller'}
             inline
@@ -178,3 +184,10 @@
     </DocNavLink>
   </span>
 {/if}
+
+<style lang="scss">
+  .mentionAvatar {
+    display: inline-flex;
+    vertical-align: text-bottom;
+  }
+</style>
