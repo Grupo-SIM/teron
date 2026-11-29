@@ -22,9 +22,9 @@
   export let icon: Asset | undefined = undefined
 
   const me = getCurrentEmployee()
-  const query = {
-    $or: [{ assignees: me }, { assignees: { $exists: false }, assignee: me }]
-  }
+  // Plain indexed array match: `$or`/`$exists` queries are re-evaluated by the live query on every
+  // update (rename, comment, extra assignee) and dropped the issue, besides being slow to resolve.
+  const query = { assignees: me }
 </script>
 
 <IssuesView {query} space={undefined} {icon} title={tracker.string.MyIssues} />

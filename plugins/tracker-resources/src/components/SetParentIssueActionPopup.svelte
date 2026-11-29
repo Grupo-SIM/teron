@@ -105,7 +105,8 @@
   {ignoreObjects}
   shadows={true}
   {width}
-  searchMode={'spotlight'}
+  searchMode={'field'}
+  searchField="title"
   on:update
   on:close={onClose}
 >

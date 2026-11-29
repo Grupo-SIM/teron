@@ -36,9 +36,9 @@ export const issuesOptions = (kanban: boolean): ViewOptionsModel => ({
     'reportedTime'
   ],
   orderBy: [
+    ['priority', SortingOrder.Ascending],
     ['modifiedOn', SortingOrder.Descending],
     ['status', SortingOrder.Ascending],
-    ['priority', SortingOrder.Ascending],
     ['createdOn', SortingOrder.Descending],
     ['dueDate', SortingOrder.Ascending],
     ['rank', SortingOrder.Ascending],
