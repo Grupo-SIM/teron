@@ -238,23 +238,8 @@ async function queryEmployee (
   search: string,
   filter?: { in?: RelatedDocument[], nin?: RelatedDocument[] }
 ): Promise<ObjectSearchResult[]> {
-  const q1 = await doContactQuery(
-    contact.mixin.Employee,
-    { name: { $contains: search }, active: true },
-    filter,
-    client
-  )
-  const q2 = await doContactQuery(
-    contact.mixin.Employee,
-    { displayName: { $contains: search }, active: true },
-    {
-      in: filter?.in,
-      nin: [...(filter?.nin ?? []), ...Array.from(q1.map((it) => ({ _id: it.doc._id, _class: it.doc._class })))]
-    },
-    client
-  )
-
-  return q1.concat(q2)
+  // displayName no longer exists on Employee; querying it breaks the whole mention lookup
+  return await doContactQuery(contact.mixin.Employee, { name: { $contains: search }, active: true }, filter, client)
 }
 
 async function doContactQuery<T extends Contact> (
