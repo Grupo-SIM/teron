@@ -152,10 +152,24 @@ function resolveCursor (props: ResolveCursorProps): TableCursor | null {
   return cursor
 }
 
+// Delete the whole table by position instead of relying on the live selection:
+// after a popup/toolbar click, the editor selection may no longer be inside the table
+// (blur, collaborative sync restoring a cursor), which made `deleteTable` a silent no-op.
+function deleteTableAt (editor: Editor, pos: number | undefined): boolean {
+  const table = pos !== undefined ? editor.state.doc.nodeAt(pos) : null
+  if (pos === undefined || table === null || table.type.spec.tableRole !== 'table') {
+    return editor.commands.deleteTable()
+  }
+  const tr = editor.state.tr.delete(pos, pos + table.nodeSize)
+  editor.view.dispatch(tr.scrollIntoView())
+  editor.view.focus()
+  return true
+}
+
 function handleDelete (editor: Editor): boolean {
   const { selection } = editor.state.tr
   if (selection instanceof TableSelection && isTableSelected(selection)) {
-    return editor.commands.deleteTable()
+    return deleteTableAt(editor, findTable(selection)?.pos)
   }
   return false
 }
@@ -217,7 +231,7 @@ function handleModDelete (editor: Editor): boolean {
   const { selection } = editor.state.tr
   if (selection instanceof CellSelection) {
     if (isTableSelected(selection)) {
-      return editor.commands.deleteTable()
+      return deleteTableAt(editor, findTable(selection)?.pos)
     } else if (selection.isColSelection()) {
       return editor.commands.deleteColumn()
     } else if (selection.isRowSelection()) {
@@ -242,6 +256,7 @@ export async function openTableOptions (editor: Editor, event: MouseEvent): Prom
   // Check if table has metadata
   const table = findTable(editor.state.selection)
   const metadata = table !== undefined ? getTableMetadata(table.node) : null
+  const tablePos = table?.pos
 
   const ops: TableAction[] = []
 
@@ -368,7 +383,7 @@ export async function openTableOptions (editor: Editor, event: MouseEvent): Prom
     id: '#deleteTable',
     icon: DeleteTable,
     label: textEditor.string.DeleteTable,
-    action: () => editor.commands.deleteTable(),
+    action: () => deleteTableAt(editor, tablePos),
     category: {
       label: textEditor.string.Table
     }

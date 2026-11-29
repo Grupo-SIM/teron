@@ -50,6 +50,23 @@ export class HocuspocusCollabProvider extends HocuspocusProvider implements Prov
     })
   }
 
+  async flush (timeoutMs = 5000): Promise<void> {
+    if (this.unsyncedChanges === 0) return
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer)
+        this.off('unsyncedChanges', onChange)
+        resolve()
+      }
+      const onChange = (): void => {
+        if (this.unsyncedChanges === 0) done()
+      }
+      const timer = setTimeout(done, timeoutMs)
+      this.on('unsyncedChanges', onChange)
+      onChange()
+    })
+  }
+
   destroy (): void {
     super.destroy()
     if (this.ownsWebsocket) {

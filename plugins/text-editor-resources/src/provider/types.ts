@@ -19,5 +19,8 @@ export interface Provider {
   loaded: Promise<void>
   awareness: Awareness | null
 
+  /** Resolves once local edits have been acknowledged by the server (or after a timeout). */
+  flush?: (timeoutMs?: number) => Promise<void>
+
   destroy: () => void | Promise<void>
 }

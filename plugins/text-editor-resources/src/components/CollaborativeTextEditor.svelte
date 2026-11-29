@@ -483,7 +483,11 @@
       } catch (err: any) {}
     }
     if (contextProvider === undefined) {
-      void provider.destroy()
+      // Do not drop edits typed right before leaving the screen: wait until the server acked them.
+      const flushed = provider.flush?.() ?? Promise.resolve()
+      void flushed.catch(() => {}).then(async () => {
+        await provider.destroy()
+      })
     }
   })
 </script>
