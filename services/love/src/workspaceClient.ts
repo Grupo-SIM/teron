@@ -14,7 +14,9 @@
 
 import attachment, { Attachment } from '@hcengineering/attachment'
 import core, {
+  Class,
   Client,
+  Doc,
   Data,
   MeasureContext,
   Ref,
@@ -93,6 +95,14 @@ export class WorkspaceClient {
     }
     await createFile(this.client, love.space.Drive, drive.ids.Root, { ...data, title: name })
     await this.attachToMeetingMinutes({ ...data, name }, meetingMinutes)
+  }
+
+  // Office owner may moderate their own office, mirroring the client-side kick rule.
+  async isOfficeOwner (account: string, roomId: string): Promise<boolean> {
+    const person = await this.client.findOne('contact:class:Person' as Ref<Class<Doc>>, { personUuid: account } as any)
+    if (person === undefined) return false
+    const room = await this.client.findOne(love.class.Office, { _id: roomId as any })
+    return room !== undefined && (room as any).person === person._id
   }
 
   async attachToMeetingMinutes (

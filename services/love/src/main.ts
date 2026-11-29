@@ -18,7 +18,7 @@ import {
   type AccountClient
 } from '@hcengineering/account-client'
 import { createOpenTelemetryMetricsContext, SplitLogger } from '@hcengineering/analytics-service'
-import { MeasureContext, newMetrics, Ref, WorkspaceIds } from '@hcengineering/core'
+import { AccountRole, MeasureContext, newMetrics, Ref, WorkspaceIds } from '@hcengineering/core'
 import { MeetingMinutes, RoomMetadata } from '@hcengineering/love'
 import { setMetadata } from '@hcengineering/platform'
 import serverClient from '@hcengineering/server-client'
@@ -35,6 +35,7 @@ import {
   EncodedFileType,
   RoomServiceClient,
   S3Upload,
+  TrackType,
   WebhookReceiver
 } from 'livekit-server-sdk'
 import { join } from 'path'
@@ -223,6 +224,54 @@ export const main = async (): Promise<void> => {
     res.send()
   })
 
+
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises
+  app.post('/mute', async (req, res) => {
+    const roomName = req.body.roomName
+    const identity = req.body.identity
+
+    if (typeof roomName !== 'string' || typeof identity !== 'string') {
+      res.status(400).send()
+      return
+    }
+    if (!hasWorkspaceAccess(roomName, req)) {
+      res.status(401).send()
+      return
+    }
+
+    try {
+      const token = extractToken(req.headers)
+      const loginInfo = await getAccountClient(token).getLoginInfoByToken()
+      if (!isWorkspaceLoginInfo(loginInfo)) {
+        res.status(401).send()
+        return
+      }
+      let allowed = loginInfo.role === AccountRole.Owner || loginInfo.role === AccountRole.Maintainer
+      if (!allowed) {
+        const roomId = roomName.slice(roomName.lastIndexOf('_') + 1)
+        const wsClient = await WorkspaceClient.create(loginInfo.workspace, ctx)
+        try {
+          allowed = await wsClient.isOfficeOwner(loginInfo.account, roomId)
+        } finally {
+          await wsClient.close()
+        }
+      }
+      if (!allowed) {
+        res.status(403).send()
+        return
+      }
+      const participant = await roomClient.getParticipant(roomName, identity)
+      for (const track of participant.tracks) {
+        if (track.type === TrackType.AUDIO && !track.muted) {
+          await roomClient.mutePublishedTrack(roomName, identity, track.sid, true)
+        }
+      }
+      res.send()
+    } catch (e) {
+      console.error(e)
+      res.status(500).send()
+    }
+  })
 
   // eslint-disable-next-line @typescript-eslint/no-misused-promises
   app.post('/language', async (req, res) => {
