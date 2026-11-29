@@ -22,8 +22,9 @@
   import { openDoc } from '@hcengineering/view-resources'
 
   import love from '../plugin'
-  import { myInfo, selectedRoomPlace, currentRoom, currentMeetingMinutes } from '../stores'
+  import { anonymousPersons, myInfo, selectedRoomPlace, currentRoom, currentMeetingMinutes } from '../stores'
   import { getRoomLabel } from '../utils'
+  import ParticipantAvatar from './ParticipantAvatar.svelte'
   import PersonActionPopup from './PersonActionPopup.svelte'
   import { IntlString } from '@hcengineering/platform'
   import { lkSessionConnected } from '../liveKitClient'
@@ -95,6 +96,7 @@
     e.stopPropagation()
     e.preventDefault()
     if (person !== undefined) {
+      if ($anonymousPersons.has(person._id)) return
       if ($myInfo === undefined || (person._id === me && $myInfo?.room === room._id)) return
       showPopup(PersonActionPopup, { room, person: person._id }, eventToHTMLElement(e))
     } else {
@@ -189,7 +191,14 @@
           }}
         >
           {#if personInfo}
-            <Avatar name={person?.name ?? personInfo.name} {person} size={'large'} showStatus={false} adaptiveName />
+            <ParticipantAvatar
+              personRef={personInfo.person}
+              name={person?.name ?? personInfo.name}
+              {person}
+              size={'large'}
+              showStatus={false}
+              adaptiveName
+            />
           {:else if hoveredRoomX === x && hoveredRoomY === y}
             <Avatar name={myName} person={$myEmployeeStore} size={'large'} showStatus={false} adaptiveName />
           {/if}
@@ -197,6 +206,12 @@
       {/await}
     {/each}
   {/each}
+
+  {#if room.access === RoomAccess.DND}
+    <div class="dnd-badge" aria-label="DND">
+      <Icon icon={love.icon.DND} fill={'var(--button-white-color, #fff)'} size={'small'} />
+    </div>
+  {/if}
 
   {#if !preview}
     <div class="floorGrid-room__header">
@@ -219,3 +234,22 @@
     </div>
   {/if}
 </div>
+
+<style lang="scss">
+  .dnd-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.375rem;
+    height: 1.375rem;
+    border-radius: 50%;
+    background-color: var(--bg-negative-default);
+    box-shadow: 0 0 0 2px var(--theme-popup-color);
+    transform: translate(35%, -35%);
+    pointer-events: none;
+  }
+</style>

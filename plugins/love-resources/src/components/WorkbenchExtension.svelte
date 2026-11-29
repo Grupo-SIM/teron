@@ -59,8 +59,16 @@
       })
   }
 
+  function resumeAudioPlayback (): void {
+    // Browser autoplay policy can block all remote audio until a user gesture or after a suspend.
+    if (!lk.canPlaybackAudio) void lk.startAudio().catch(() => {})
+  }
+
   function recoverVisibleAudio (): void {
-    if (document.visibilityState === 'visible') reconcileAudio()
+    if (document.visibilityState === 'visible') {
+      reconcileAudio()
+      resumeAudioPlayback()
+    }
   }
 
   $: notificationRoom = $myInfo?.room
@@ -73,7 +81,11 @@
     lk.on(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed)
     lk.on(RoomEvent.Connected, reconcileAudio)
     lk.on(RoomEvent.Reconnected, reconcileAudio)
-    audioRecoveryInterval = setInterval(reconcileAudio, 5000)
+    lk.on(RoomEvent.AudioPlaybackStatusChanged, resumeAudioPlayback)
+    audioRecoveryInterval = setInterval(() => {
+      reconcileAudio()
+      resumeAudioPlayback()
+    }, 5000)
     document.addEventListener('visibilitychange', recoverVisibleAudio)
     document.addEventListener('pointerdown', recoverVisibleAudio)
     document.addEventListener('keydown', recoverVisibleAudio)
@@ -87,6 +99,7 @@
     lk.off(RoomEvent.TrackUnsubscribed, handleTrackUnsubscribed)
     lk.off(RoomEvent.Connected, reconcileAudio)
     lk.off(RoomEvent.Reconnected, reconcileAudio)
+    lk.off(RoomEvent.AudioPlaybackStatusChanged, resumeAudioPlayback)
     clearInterval(audioRecoveryInterval)
     document.removeEventListener('visibilitychange', recoverVisibleAudio)
     document.removeEventListener('pointerdown', recoverVisibleAudio)

@@ -27,7 +27,7 @@
   import PersonActionPopup from '../PersonActionPopup.svelte'
   import RoomPopup from '../RoomPopup.svelte'
   import RoomButton from '../RoomButton.svelte'
-  import { leaveMeeting, currentMeetingRoom, recoverMeetingPresence } from '../../meetings'
+  import { leaveMeeting, leaveMeetingAfterKick, currentMeetingRoom, recoverMeetingPresence } from '../../meetings'
   import { lkSessionConnected } from '../../liveKitClient'
 
   const client = getClient()
@@ -85,7 +85,7 @@
 
     if (meetingSessionConnected) {
       if (currentMeetingRoom !== undefined && room !== currentMeetingRoom) {
-        void leaveMeeting()
+        void leaveMeetingAfterKick()
         return
       }
       const widget = client.getModel().findAllSync(workbench.class.Widget, { _id: love.ids.MeetingWidget })[0]

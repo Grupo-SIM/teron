@@ -38,6 +38,16 @@ export class LoveClient {
     }
   }
 
+  async muteParticipant (room: Room, identity: string): Promise<void> {
+    const res = await fetch(concatLink(this.getLoveEndpoint(), '/mute'), {
+      method: 'POST',
+      signal: AbortSignal.timeout(10000),
+      headers: { Authorization: 'Bearer ' + getPlatformToken(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomName: this.getTokenRoomName(room), identity })
+    })
+    if (!res.ok) throw new Error(`Failed to mute participant: ${res.status}`)
+  }
+
   async record (room: Room): Promise<void> {
     try {
       const endpoint = this.getLoveEndpoint()

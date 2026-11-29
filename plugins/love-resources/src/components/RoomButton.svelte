@@ -14,10 +14,13 @@
 -->
 <script lang="ts">
   import { getEmbeddedLabel } from '@hcengineering/platform'
-  import { Avatar, getPersonByPersonRefStore } from '@hcengineering/contact-resources'
+  import { getPersonByPersonRefStore } from '@hcengineering/contact-resources'
   import { tooltip, deviceOptionsStore as deviceInfo, checkAdaptiveMatching } from '@hcengineering/ui'
   import { ParticipantInfo } from '@hcengineering/love'
   import { formatName } from '@hcengineering/contact'
+  import love from '../plugin'
+  import { anonymousPersons } from '../stores'
+  import ParticipantAvatar from './ParticipantAvatar.svelte'
   import ParticipantsList from './ParticipantsList.svelte'
 
   export let label: string
@@ -46,7 +49,8 @@
           class="teronCombineAvatar tiny"
           data-over={i === limit - 1 && overLimit ? `+${participants.length - limit + 1}` : undefined}
         >
-          <Avatar
+          <ParticipantAvatar
+            personRef={participant.person}
             name={$personByRefStore.get(participant.person)?.name ?? participant.name}
             size={'card'}
             person={$personByRefStore.get(participant.person)}
@@ -63,10 +67,11 @@
     <div class="teronStatusBarButton-icons">
       {#each participants as participant (participant._id)}
         <div
-          use:tooltip={{ label: getEmbeddedLabel(formatName(participant.name)), direction: 'bottom' }}
+          use:tooltip={{ label: $anonymousPersons.has(participant.person) ? love.string.Anonymous : getEmbeddedLabel(formatName(participant.name)), direction: 'bottom' }}
           on:click={participant.onclick}
         >
-          <Avatar
+          <ParticipantAvatar
+            personRef={participant.person}
             name={$personByRefStore.get(participant.person)?.name ?? participant.name}
             size={'card'}
             person={$personByRefStore.get(participant.person)}

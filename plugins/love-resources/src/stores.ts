@@ -1,5 +1,5 @@
 import { aiBotSocialIdentityStore } from '@hcengineering/ai-bot-resources'
-import { getCurrentEmployee } from '@hcengineering/contact'
+import { getCurrentEmployee, type Person } from '@hcengineering/contact'
 import { getPersonRefByPersonId, statusByUserStore, loadUsersStatus } from '@hcengineering/contact-resources'
 import { type Ref } from '@hcengineering/core'
 import {
@@ -21,17 +21,17 @@ export const myOffice = derived(rooms, (val) => {
   return val.find((p) => (p as Office).person === personId) as Office | undefined
 })
 const allInfos = writable<ParticipantInfo[]>([])
-export const infos = derived([allInfos, statusByUserStore, rooms],
-  ([participants, statuses, rooms]) => {
-    const self = getCurrentEmployee()
-    return participants.filter((info) => {
-      if (info.person === self || info.account === null) return true
-      if (statuses.get(info.account)?.anonymous !== true) return true
-      // Anonymous users are only hidden while inside their own office
-      const room = rooms.find((p) => p._id === info.room)
-      return (room as Office | undefined)?.person !== info.person
-    })
-  })
+export const infos = derived(allInfos, (participants) => participants)
+// Other people in anonymous mode keep their place, but are shown with a generic avatar and name
+export const anonymousPersons = derived([allInfos, statusByUserStore], ([participants, statuses]) => {
+  const self = getCurrentEmployee()
+  const res = new Set<Ref<Person>>()
+  for (const info of participants) {
+    if (info.person === self || info.account === null) continue
+    if (statuses.get(info.account)?.anonymous === true) res.add(info.person)
+  }
+  return res
+})
 export const myInfo = derived(infos, (val) => {
   const personId = getCurrentEmployee()
   return val.find((p) => p.person === personId)

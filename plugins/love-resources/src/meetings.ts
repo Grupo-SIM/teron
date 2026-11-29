@@ -15,9 +15,10 @@ import { get } from 'svelte/store'
 import { infos, myInfo, myOffice, rooms } from './stores'
 import { getCurrentEmployee, type Person } from '@hcengineering/contact'
 import { getPersonByPersonRef } from '@hcengineering/contact-resources'
-import { getMetadata } from '@hcengineering/platform'
+import { getMetadata, translate } from '@hcengineering/platform'
 import { sendJoinRequest, unsubscribeJoinRequests } from './joinRequests'
-import { getDateLocale } from '@hcengineering/ui'
+import { addNotification, getDateLocale, NotificationSeverity, NotificationToast } from '@hcengineering/ui'
+import { getCurrentLanguage } from '@hcengineering/theme'
 import { shouldRestoreMeetingPresence } from './meeting-presence-recovery'
 
 export let currentMeetingRoom: Ref<Room> | undefined
@@ -79,13 +80,20 @@ export async function createMeeting (room: Room): Promise<void> {
   await connectToMeeting(room)
 }
 
-export async function leaveMeeting (): Promise<void> {
+// Called when the room changes under an active call without the user having asked for it (expelled)
+export async function leaveMeetingAfterKick (): Promise<void> {
+  await leaveMeeting(true)
+  const message = await translate(love.string.Kicked, {}, getCurrentLanguage())
+  addNotification(message, '', NotificationToast, { title: message, severity: NotificationSeverity.Warning }, NotificationSeverity.Warning)
+}
+
+export async function leaveMeeting (alreadyMoved: boolean = false): Promise<void> {
   currentMeetingRoom = undefined
   meetingPresence = undefined
   restoringPresence = undefined
   liveKitClient.cancelRecovery()
   const client = getClient()
-  const currentParticipationInfo = get(myInfo)
+  const currentParticipationInfo = alreadyMoved ? undefined : get(myInfo)
   const office = get(myOffice)
   if (currentParticipationInfo !== undefined && office === undefined) {
     await client.update(currentParticipationInfo, { room: love.ids.Reception, x: 0, y: 0 })
@@ -156,6 +164,20 @@ export async function kick (person: Ref<Person>, room: Ref<Room>): Promise<void>
   if (participantInfo === undefined) return
   const participantOffice = allRooms.find((r) => isOffice(r) && r.person === person && r._id !== room)
   await client.update(participantInfo, { room: participantOffice?._id ?? love.ids.Reception, x: 0, y: 0 })
+}
+
+export async function muteParticipant (person: Ref<Person>, room: Ref<Room>): Promise<void> {
+  if (person === get(myInfo)?.person) return
+  const target = get(rooms).find((r) => r._id === room)
+  if (target === undefined) return
+  const canMute = [AccountRole.Owner, AccountRole.Maintainer].includes(getCurrentAccount().role) ||
+    (isOffice(target) && target.person === get(myInfo)?.person)
+  if (!canMute) return
+  try {
+    await loveClient.muteParticipant(target, person)
+  } catch (err) {
+    console.error(err)
+  }
 }
 
 async function connectToMeeting (room: Room): Promise<void> {

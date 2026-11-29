@@ -95,6 +95,9 @@
     "Window": "Fenster",
     "MeetingEmptyTitle": "Besprechung beendet?",
     "MeetingEmptyMessage": "Alle Teilnehmer haben die Besprechung verlassen. Sie werden in 1 Minute automatisch getrennt. Möchten Sie bleiben?",
-    "StayInRoom": "Im Raum bleiben"
+    "StayInRoom": "Im Raum bleiben",
+    "Anonymous": "Anonym",
+    "Kicked": "Sie wurden aus dem Raum entfernt",
+    "MuteParticipant": "Stummschalten"
   }
 }

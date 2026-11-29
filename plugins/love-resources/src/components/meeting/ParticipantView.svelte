@@ -35,6 +35,7 @@
   import Reaction from './Reaction.svelte'
   import { Room } from '@hcengineering/love'
   import KickParticipantButton from '../KickParticipantButton.svelte'
+  import MuteParticipantButton from '../MuteParticipantButton.svelte'
   import { getParticipantMedia } from '../../participant-media'
 
   export let room: Ref<Room>
@@ -215,6 +216,7 @@
     <span class="overflow-label">{formatName(userName)}</span>
   </div>
   <div class="participant-actions">
+    <MuteParticipantButton person={personRef} {room} />
     <KickParticipantButton person={personRef} {room} />
   </div>
   {#each reactions as reaction (reaction.id)}
@@ -272,6 +274,7 @@
     transform: translate(-50%, -50%);
   }
   .participant-actions {
+    display: flex;
     position: absolute;
     top: 0.5rem;
     right: 0.5rem;
