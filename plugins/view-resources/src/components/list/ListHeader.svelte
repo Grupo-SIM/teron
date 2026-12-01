@@ -240,7 +240,7 @@
 <style lang="scss">
   .categoryHeader {
     position: sticky;
-    top: 0;
+    top: var(--list-sticky-top, 0);
     padding: 0 2.5rem 0 0.75rem;
     height: 2.75rem;
     min-height: 2.75rem;
@@ -322,7 +322,7 @@
       }
     }
     &.subLevel {
-      top: 0;
+      top: var(--list-sticky-top, 0);
       padding: 0 2.5rem;
       background: var(--theme-list-subheader-color);
       border-left: 1px solid transparent;

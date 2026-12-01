@@ -204,9 +204,9 @@
   let listCategories: ListCategories
 </script>
 
-<div class="list-container" bind:this={listDiv}>
+<div class="list-container" class:withSelectAll={!readonly && docs.length > 0} bind:this={listDiv}>
   {#if !readonly && docs.length > 0}
-    <div class="flex-row-center pl-3 pb-1" use:tooltip={{ label: view.string.Select, direction: 'bottom' }}>
+    <div class="select-all flex-row-center pl-3" use:tooltip={{ label: view.string.Select, direction: 'bottom' }}>
       <CheckBox checked={allDocsSelected} size={'medium'} on:value={(event) => toggleAll(event.detail)} />
     </div>
   {/if}
@@ -260,7 +260,19 @@
 </div>
 
 <style lang="scss">
+  .select-all {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 1.75rem;
+    min-height: 1.75rem;
+    background-color: var(--theme-bg-color);
+  }
   .list-container {
+    --list-sticky-top: 0rem;
+    &.withSelectAll {
+      --list-sticky-top: 1.75rem;
+    }
     position: relative;
     display: flex;
     flex-direction: column;
