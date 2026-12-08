@@ -98,11 +98,19 @@ export async function subscribePresence (
   return async () => false
 }
 
+// Keys already removed while anonymous: the heartbeat calls updatePresence every couple of seconds,
+// and repeating the DELETE only produces a "not found" round trip each time.
+const removedWhileAnonymous = new Set<string>()
+
 export async function updatePresence (presence: PresenceInfo, presenceTtlSeconds: number): Promise<void> {
+  const key = `${presence.objectId}/${presence.personId}`
   if (get(anonymousMode)) {
+    if (removedWhileAnonymous.has(key)) return
+    removedWhileAnonymous.add(key)
     await deletePresence(presence)
     return
   }
+  removedWhileAnonymous.delete(key)
   const client = await createPulseClient()
 
   if (client !== undefined) {
@@ -125,6 +133,8 @@ export async function deletePresence (presence: PresenceInfo): Promise<void> {
     try {
       await client.delete(`${workspace}/presence/${objectId}/${personId}`)
     } catch (error) {
+      // Nothing to delete means the presence is already gone, which is the desired state.
+      if (error instanceof Error && error.message === 'not found') return
       console.warn('failed to delete presence info:', error)
     }
   }

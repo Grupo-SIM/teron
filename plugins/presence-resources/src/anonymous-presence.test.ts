@@ -9,7 +9,7 @@ jest.mock('@hcengineering/presentation', () => ({
 
 import { anonymousMode } from '@hcengineering/ui'
 import { createPulseClient } from '@hcengineering/presentation'
-import { updatePresence } from './presence'
+import { deletePresence, updatePresence } from './presence'
 import { setTyping } from './typing'
 
 const pulse = { put: jest.fn(), delete: jest.fn() }
@@ -40,4 +40,24 @@ test('normal mode publishes presence and typing', async () => {
   await setTyping('person' as any, 'doc')
   expect(pulse.put).toHaveBeenCalledTimes(2)
   expect(pulse.delete).not.toHaveBeenCalled()
+})
+
+test('anonymous heartbeat deletes presence only once', async () => {
+  preference.enabled = true
+  const info = { personId: 'person2' as any, objectId: 'doc2', objectClass: 'class' as any }
+  await updatePresence(info, 5)
+  await updatePresence(info, 5)
+  await updatePresence(info, 5)
+  expect(pulse.delete).toHaveBeenCalledTimes(1)
+  preference.enabled = false
+  await updatePresence(info, 5)
+  expect(pulse.put).toHaveBeenCalledTimes(1)
+})
+
+test('deleting an absent presence is not reported as a failure', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  pulse.delete.mockRejectedValueOnce(new Error('not found'))
+  await deletePresence({ personId: 'person' as any, objectId: 'doc', objectClass: 'class' as any })
+  expect(warn).not.toHaveBeenCalled()
+  warn.mockRestore()
 })
