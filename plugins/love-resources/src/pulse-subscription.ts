@@ -1,6 +1,9 @@
 import { type Callback, type UnsubscribeCallback } from '@hcengineering/hulypulse-client'
 import { createPulseClient } from '@hcengineering/presentation'
 
+const REFRESH_INTERVAL_MS = 2000
+const MAX_BACKOFF_MS = 30000
+
 /** Owns retries and discards late subscriptions after a room change or unmount. */
 export class PulseSubscription {
   private generation = 0
@@ -30,6 +33,7 @@ export class PulseSubscription {
           return
         }
         this.unsubscribe = unsubscribe
+        let failures = 0
         const refresh = async (): Promise<void> => {
           if (generation !== this.generation) return
           try {
@@ -40,12 +44,16 @@ export class PulseSubscription {
               if (!snapshot.has(oldKey)) guardedCallback(oldKey, undefined)
             }
             for (const [key, value] of snapshot) guardedCallback(key, value)
+            failures = 0
           } catch (error) {
+            failures++
             console.warn('Room notification refresh failed; retrying', error)
           }
-          if (generation === this.generation) this.timer = setTimeout(() => { void refresh() }, 500)
+          // Back off on failure: a fixed fast retry piles SCANs onto an already slow Pulse/Redis.
+          const delay = Math.min(REFRESH_INTERVAL_MS * 2 ** failures, MAX_BACKOFF_MS)
+          if (generation === this.generation) this.timer = setTimeout(() => { void refresh() }, failures > 0 ? delay : REFRESH_INTERVAL_MS)
         }
-        this.timer = setTimeout(() => { void refresh() }, 500)
+        this.timer = setTimeout(() => { void refresh() }, REFRESH_INTERVAL_MS)
       } catch (error) {
         if (generation !== this.generation) return
         console.warn('Room notification subscription failed; retrying', error)
