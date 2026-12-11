@@ -53,6 +53,7 @@
   let isSpeaking: boolean = false
   let isBadConnection: boolean = false
 
+  $: showMicrophoneMuted = microphoneMuted && !isSpeaking
   $: personRef = _id as Ref<Person>
   $: personByRefStore = getPersonByPersonRefStore([personRef])
   $: user = $personByRefStore.get(personRef)
@@ -95,6 +96,9 @@
 
   function speachHandler (speaking: boolean): void {
     isSpeaking = speaking
+    // The server only reports speech for unmuted audio, so a "muted" icon next to an active speaker
+    // is stale publication state (e.g. a missed unmute after a reconnect). Re-read it.
+    if (speaking && microphoneMuted) reconcileParticipantMedia()
   }
 
   function reconcileParticipantMedia (): void {
@@ -209,10 +213,10 @@
   <div class="ava">
     <Avatar size={'full'} name={userName} person={user} showStatus={false} />
   </div>
-  <div class="label" class:withIcon={microphoneMuted || isBadConnection || participant === undefined}>
+  <div class="label" class:withIcon={showMicrophoneMuted || isBadConnection || participant === undefined}>
     {#if participant === undefined}<Loading size={'small'} shrink />{/if}
     {#if isBadConnection}<BadConnection fill={'var(--bg-negative-default)'} size={'small'} />{/if}
-    {#if microphoneMuted}<MicDisabled fill={'var(--bg-negative-default)'} size={'small'} />{/if}
+    {#if showMicrophoneMuted}<MicDisabled fill={'var(--bg-negative-default)'} size={'small'} />{/if}
     <span class="overflow-label">{formatName(userName)}</span>
   </div>
   <div class="participant-actions">
