@@ -220,7 +220,7 @@
     <span class="overflow-label">{formatName(userName)}</span>
   </div>
   <div class="participant-actions">
-    <MuteParticipantButton person={personRef} {room} />
+    <MuteParticipantButton person={personRef} {room} muted={microphoneMuted} />
     <KickParticipantButton person={personRef} {room} />
   </div>
   {#each reactions as reaction (reaction.id)}
