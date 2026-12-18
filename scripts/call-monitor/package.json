@@ -1,0 +1,11 @@
+{
+  "name": "teron-call-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun monitor.ts"
+  },
+  "dependencies": {
+    "playwright-core": "1.60.0"
+  }
+}
