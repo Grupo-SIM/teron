@@ -108,7 +108,7 @@ async function serverProbe (host: string): Promise<void> {
   ].join('; ')
   lkSince = new Date().toISOString()
   try {
-    const { stdout } = await run('ssh', ['-o', 'ConnectTimeout=10', '-o', 'BatchMode=yes', host, script], { timeout: 60_000 })
+    const { stdout } = await run('ssh', ['-o', 'ConnectTimeout=25', '-o', 'BatchMode=yes', host, script], { timeout: 60_000 })
     const lk: Record<string, number> = {}
     const m: Record<string, string> = {}
     for (const line of stdout.split('\n')) {
@@ -150,13 +150,21 @@ interface Client { name: string, page: Page, ctx: BrowserContext, last: Map<stri
 
 async function login (c: Client, acc: { email: string, password: string }): Promise<void> {
   const { page } = c
-  await page.goto(`${base}/login/login`, { waitUntil: 'domcontentloaded' })
-  await page.locator('input[name=email]').fill(acc.email)
-  if (!(await page.locator('input[name=current-password]').isVisible())) {
-    await page.getByTestId('auth-method-toggle').click()
+  await page.goto(`${base}/entrar`, { waitUntil: 'load', timeout: 60_000 })
+  const email = page.locator('input[name=email]')
+  await email.waitFor({ state: 'visible', timeout: 60_000 })
+  await email.fill(acc.email)
+  const pass = page.locator('input[name=current-password]')
+  if (!(await pass.isVisible())) await page.getByTestId('auth-method-toggle').click()
+  await pass.fill(acc.password)
+  const submit = page.getByTestId('auth-submit')
+  try {
+    await submit.waitFor({ state: 'visible', timeout: 10_000 })
+    await page.waitForFunction(() => !(document.querySelector('[data-testid=auth-submit]') as HTMLButtonElement | null)?.disabled, undefined, { timeout: 10_000 })
+  } catch {
+    throw new Error(`login button stayed disabled at ${page.url()} (email filled: ${(await email.inputValue()) !== ''}, password filled: ${(await pass.inputValue()) !== ''})`)
   }
-  await page.locator('input[name=current-password]').fill(acc.password)
-  await page.getByTestId('auth-submit').click()
+  await submit.click()
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 60_000 })
   log('login.ok', c.name, {}, false)
 }
@@ -305,6 +313,10 @@ for (const [i, acc] of accounts.entries()) {
   } catch (e: any) {
     log('startup.error', `user${i + 1}`, { error: String(e.message).slice(0, 200) })
   }
+}
+if (clients.length === 0) {
+  console.error('No browser client started; aborting (see startup.error above).')
+  await finish()
 }
 if (args.share && clients[0] !== undefined) await shareScreen(clients[0])
 
