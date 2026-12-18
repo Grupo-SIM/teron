@@ -152,17 +152,26 @@ async function login (c: Client, acc: { email: string, password: string }): Prom
   const { page } = c
   await page.goto(`${base}/entrar`, { waitUntil: 'load', timeout: 60_000 })
   const email = page.locator('input[name=email]')
-  await email.waitFor({ state: 'visible', timeout: 60_000 })
-  await email.fill(acc.email)
   const pass = page.locator('input[name=current-password]')
+  await email.waitFor({ state: 'visible', timeout: 60_000 })
+  await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {})
+  // Switch to password mode first (the toggle may re-render the form), then fill and verify.
   if (!(await pass.isVisible())) await page.getByTestId('auth-method-toggle').click()
-  await pass.fill(acc.password)
+  await pass.waitFor({ state: 'visible', timeout: 15_000 })
+  // Typing before hydration gets wiped by React: retry until the values stick.
+  let stuck = false
+  for (let attempt = 0; attempt < 8 && !stuck; attempt++) {
+    await email.fill(acc.email)
+    await pass.fill(acc.password)
+    await page.waitForTimeout(1000)
+    stuck = (await email.inputValue()) === acc.email && (await pass.inputValue()) === acc.password
+  }
   const submit = page.getByTestId('auth-submit')
   try {
-    await submit.waitFor({ state: 'visible', timeout: 10_000 })
+    if (!stuck) throw new Error('fields did not keep their value')
     await page.waitForFunction(() => !(document.querySelector('[data-testid=auth-submit]') as HTMLButtonElement | null)?.disabled, undefined, { timeout: 10_000 })
   } catch {
-    throw new Error(`login button stayed disabled at ${page.url()} (email filled: ${(await email.inputValue()) !== ''}, password filled: ${(await pass.inputValue()) !== ''})`)
+    throw new Error(`login not ready at ${page.url()} (email kept: ${(await email.inputValue()) !== ''}, password kept: ${(await pass.inputValue()) !== ''})`)
   }
   await submit.click()
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 60_000 })
