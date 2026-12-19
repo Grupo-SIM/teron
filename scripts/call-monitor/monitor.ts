@@ -222,19 +222,38 @@ async function startClient (index: number, acc: { email: string, password: strin
   return c
 }
 
+// An auth link (/entrar?mode=auth&token=...&navigateUrl=...) would switch the session to the token's
+// account, so only its navigateUrl destination is used, after logging in with our own accounts.
+function resolveCallUrl (raw: string): string {
+  try {
+    const u = new URL(raw, base)
+    const nav = u.searchParams.get('navigateUrl')
+    if (nav === null) return u.toString()
+    const d = JSON.parse(decodeURIComponent(nav)) as { path: string[], query?: Record<string, string>, fragment?: string }
+    const dest = new URL(`${base}/${d.path.map(encodeURIComponent).join('/')}`)
+    for (const [k, v] of Object.entries(d.query ?? {})) dest.searchParams.set(k, v)
+    if (d.fragment !== undefined && d.fragment !== '') dest.hash = d.fragment
+    return dest.toString()
+  } catch {
+    return raw
+  }
+}
+
 async function joinCall (c: Client): Promise<void> {
   if (args['call-url'] === undefined) return
-  await c.page.goto(args['call-url'], { waitUntil: 'domcontentloaded' })
-  // Best effort: invite links auto-join; otherwise click a visible join button.
-  const join = c.page.getByRole('button', { name: /join|entrar/i }).first()
-  if (await join.isVisible({ timeout: 15_000 }).catch(() => false)) await join.click()
+  const url = resolveCallUrl(args['call-url'])
+  await c.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
+  // Exact UI strings from plugins/love-assets (pt-br/en). Never match the login "Entrar" button.
+  const join = c.page.getByRole('button', { name: /participar da reuni|join meeting/i }).first()
+  const joined = await join.isVisible({ timeout: 30_000 }).catch(() => false)
+  if (joined) await join.click()
   c.inCall = true
-  log('call.join', c.name, { url: args['call-url'] }, false)
+  log('call.join', c.name, { url: url.replace(/token=[^&]+/, 'token=…'), clickedJoin: joined }, false)
 }
 
 async function shareScreen (c: Client): Promise<void> {
   try {
-    await c.page.getByRole('button', { name: /share|compartilhar/i }).first().click({ timeout: 15_000 })
+    await c.page.getByRole('button', { name: /^(share|compartilhar)$/i }).first().click({ timeout: 15_000 })
     log('share.start', c.name, {}, false)
   } catch (e: any) {
     log('share.error', c.name, { error: String(e.message).slice(0, 150) })
