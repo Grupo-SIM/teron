@@ -175,7 +175,20 @@ async function login (c: Client, acc: { email: string, password: string }): Prom
     throw new Error(`login not ready at ${page.url()} (email kept: ${(await email.inputValue()) !== ''}, password kept: ${(await pass.inputValue()) !== ''})`)
   }
   await submit.click()
-  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 60_000 })
+  // Login ends in a full navigation to /workbench/<ws>; with several workspaces a list shows first.
+  const wsButton = page.getByTestId('auth-workspace').filter({ hasText: args.workspace ?? 'simintermediacoes' }).first()
+  const reached = await Promise.race([
+    page.waitForURL((u) => u.pathname.startsWith('/workbench'), { timeout: 60_000 }).then(() => 'workbench'),
+    wsButton.waitFor({ state: 'visible', timeout: 60_000 }).then(() => 'list')
+  ]).catch(() => undefined)
+  if (reached === 'list') {
+    await wsButton.click()
+    await page.waitForURL((u) => u.pathname.startsWith('/workbench'), { timeout: 60_000 })
+  } else if (reached === undefined) {
+    throw new Error(`login did not reach workbench, stuck at ${page.url()}`)
+  }
+  // Let the workbench finish loading so the session is fully stored before navigating elsewhere.
+  await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {})
   log('login.ok', c.name, {}, false)
 }
 
