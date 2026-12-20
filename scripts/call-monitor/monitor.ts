@@ -21,6 +21,7 @@ const { values: args } = parseArgs({
   options: {
     url: { type: 'string', default: process.env.TERON_URL ?? 'https://teron.app' },
     workspace: { type: 'string', default: process.env.TERON_WORKSPACE },
+    room: { type: 'string', default: 'Sala de reunião 3' },
     // Where to go to be in a call. Invite/meeting link or a workbench URL. Both accounts open it.
     'call-url': { type: 'string', default: process.env.TERON_CALL_URL },
     hours: { type: 'string', default: '4' },
@@ -240,15 +241,25 @@ function resolveCallUrl (raw: string): string {
 }
 
 async function joinCall (c: Client): Promise<void> {
-  if (args['call-url'] === undefined) return
-  const url = resolveCallUrl(args['call-url'])
+  if (args['call-url'] === undefined && args.workspace === undefined) return
+  // Workspace url segment: --workspace, or taken from the call link path (/workbench/<workspace>/...)
+  const ws = args.workspace ?? new URL(resolveCallUrl(args['call-url']!)).pathname.split('/')[2]
+  const url = `${base}/workbench/${ws}/love`
   await c.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
-  // Exact UI strings from plugins/love-assets (pt-br/en). Never match the login "Entrar" button.
-  const join = c.page.getByRole('button', { name: /participar da reuni|join meeting/i }).first()
-  const joined = await join.isVisible({ timeout: 30_000 }).catch(() => false)
-  if (joined) await join.click()
+  // Floor view: click the room card, then "Iniciar reunião" (first one in) or "Participar da reunião".
+  const room = c.page.getByText(args.room!, { exact: true }).first()
+  await room.waitFor({ state: 'visible', timeout: 60_000 })
+  await room.click()
+  const action = c.page.getByRole('button', { name: /iniciar reuni|participar da reuni|start meeting|join meeting/i }).first()
+  const label = await action.innerText({ timeout: 30_000 }).catch(() => undefined)
+  if (label === undefined) {
+    log('call.error', c.name, { error: 'no start/join button found', url: c.page.url() })
+    return
+  }
+  await action.click()
   c.inCall = true
-  log('call.join', c.name, { url: url.replace(/token=[^&]+/, 'token=…'), clickedJoin: joined }, false)
+  log('call.join', c.name, { room: args.room, button: label.trim() }, false)
+  await c.page.waitForTimeout(5000)
 }
 
 async function shareScreen (c: Client): Promise<void> {
