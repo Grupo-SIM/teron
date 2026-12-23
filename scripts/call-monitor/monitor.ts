@@ -260,13 +260,22 @@ async function joinCall (c: Client): Promise<void> {
   const url = `${base}/workbench/${ws}/love`
   await c.page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 })
   // Floor view: click the room card, then "Iniciar reunião" (first one in) or "Participar da reunião".
-  const room = c.page.getByText(args.room!, { exact: true }).first()
-  await room.waitFor({ state: 'visible', timeout: 60_000 })
-  await room.click()
+  // The room name can also appear outside the card (and the floor re-renders when people move),
+  // so try every visible match until the room page shows its button.
   const action = c.page.getByRole('button', { name: /iniciar reuni|participar da reuni|start meeting|join meeting/i }).first()
-  const label = await action.innerText({ timeout: 30_000 }).catch(() => undefined)
+  const matches = c.page.getByText(args.room!, { exact: true })
+  await matches.first().waitFor({ state: 'visible', timeout: 60_000 })
+  let label: string | undefined
+  for (let attempt = 0; attempt < 4 && label === undefined; attempt++) {
+    const count = await matches.count()
+    await matches.nth(attempt % Math.max(count, 1)).click({ timeout: 10_000 }).catch(() => {})
+    label = await action.innerText({ timeout: 10_000 }).catch(() => undefined)
+  }
   if (label === undefined) {
-    log('call.error', c.name, { error: 'no start/join button found', url: c.page.url() })
+    const screenshot = join(outDir, `${c.name}-no-join-button.png`)
+    await c.page.screenshot({ path: screenshot }).catch(() => {})
+    const buttons = (await c.page.getByRole('button').allInnerTexts().catch(() => [])).map((t) => t.trim()).filter(Boolean)
+    log('call.error', c.name, { error: 'no start/join button found', url: c.page.url(), screenshot, buttons })
     return
   }
   await action.click()
